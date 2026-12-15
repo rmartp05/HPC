@@ -1,0 +1,54 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <cuda_runtime.h>
+
+#define N 1000
+#define BLOCK_SIZE 256
+
+// 1. Escribe aquí el kernel __global__ void mult_vectores(float *a, float *b, float *c, int n)
+//    - Calcula el índice global i
+//    - Protege con if (i < n)
+//    - Multiplica a[i] * b[i] y guárdalo en c[i]
+__global__ void mult_vectores(float *a, float *b, float *c, int n){
+    int i = threadIdx.x + blockIdx.x * blockDim.x;
+    if(i < n){
+        c[i] = a[i] * b[i]
+    }
+}
+
+
+int main(void) {
+    float *a, *b, *c;
+    float *d_a, *d_b, *d_c;
+    size_t size = N * sizeof(float);
+
+    // Preparación en CPU
+    a = (float *)malloc(size);
+    b = (float *)malloc(size);
+    c = (float *)malloc(size);
+    for (int i = 0; i < N; i++) {
+        a[i] = 2.0f;
+        b[i] = 3.0f;
+    }
+
+    // 2. Reserva memoria en GPU (cudaMalloc con &d_a, &d_b, &d_c)
+    cudaMalloc((void**)&d_a, size);
+    cudaMalloc((void**)&d_b, size);
+    cudaMalloc((void**)&d_c, size);
+    // 3. Copia 'a' y 'b' de Host a Device (cudaMemcpy SIN '&' en d_a y d_b)
+    cudaMemcpy(d_a, a, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, b, size, cudaMemcpyHostToDevice);
+    // 4. Calcula el número de bloques redondeando hacia arriba y lanza el kernel
+    multVectores<<<(N + BLOCK_SIZE -1) / BLOCK_SIZE, BLOCK_SIZE>>>(d_a, d_b, d_c, N);
+    // 5. Copia el resultado 'd_c' de Device a Host ('c')
+    cudaMemcpy(c, d_c, size, cudaMemcpyDeviceToHost);
+    // 6. Libera la memoria de la GPU (cudaFree)
+    cudaFree(d_a);
+    cudaFree(d_b);
+    cudaFree(d_c);
+
+    printf("c[0] = %.1f, c[999] = %.1f (deben dar 6.0)\n", c[0], c[999]);
+
+    free(a); free(b); free(c);
+    return 0;
+}
