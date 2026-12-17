@@ -12,9 +12,11 @@ __global__ void suma1(int* a, int* b, int* c, int N){
 }
 
 __global__ void suma2(int* a, int* b, int* c, int N){
-    int idx = threadIdx.x + blockIdx.x * blockDim.x;
+    int idx = threadIdx.x + blockIdx.x * blockDim.x; 
     if(idx < N * N){
-        c[idx] = a[idx] + b[idx];
+        for(int j = 0; j < N; j ++){
+            c[idx * N + j] = a[idx * N + j] + b[idx * N + j];
+        }
     }
 }
 
